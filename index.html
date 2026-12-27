@@ -1628,6 +1628,71 @@ function apply(){
 }
 btn.addEventListener('click',function(){window.ANNIV=!window.ANNIV;try{localStorage.setItem('af-mode',window.ANNIV?'anniv':'ny')}catch(e){}apply()});
 apply();
+/* уведомление о годовщине при заходе; посмотреть заранее: адрес + #year */
+(function(){
+  var y=years(); if(location.hash==='#year')y=y||1;
+  if(!y)return;
+  var w=y%10===1&&y%100!==11?'год':y%10>1&&y%10<5&&(y%100<12||y%100>14)?'года':'лет';
+  var t=document.createElement('div');
+  t.setAttribute('role','dialog');t.setAttribute('aria-modal','true');t.setAttribute('aria-label','Годовщина семьи');
+  t.style.cssText='position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;background:rgba(10,5,12,.55);-webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important';
+  t.innerHTML='<div style="width:100%;max-width:560px;box-sizing:border-box;padding:48px 28px 36px;border-radius:28px;background:radial-gradient(circle at 50% 0%,#5a2147,#1c1420 70%);color:#fff;border:2px solid #ffd35c;box-shadow:0 0 50px rgba(255,211,92,.35),0 20px 60px rgba(0,0,0,.6);text-align:center">'
+    +'<div style="width:96px;margin:0 auto;transform-origin:50% 100%"><div style="width:96px;height:112px;display:flex;align-items:center;justify-content:center;font-size:52px;border-radius:50% 50% 50% 50% / 45% 45% 55% 55%;background:radial-gradient(circle at 32% 28%,#ffd0da,#ff4d6d 38%,#a3102f)">🍎</div><div style="width:0;margin:-2px auto 0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:10px solid #a3102f"></div><div style="width:2px;height:38px;margin:0 auto;background:rgba(255,255,255,.6)"></div></div>'
+    +'<div style="font-size:clamp(48px,13vw,88px);font-weight:900;line-height:1.1;margin:18px 0;color:#ffd35c;text-shadow:0 0 24px rgba(255,211,92,.65),0 4px 0 #a8641a">Нам '+y+' '+w+'!</div>'
+    +'<div style="font-size:clamp(18px,4.5vw,24px);line-height:1.4">С годовщиной, наша яблочная семья!</div>'
+    +'<button type="button" style="margin-top:28px;padding:14px 40px;font-family:inherit;font-size:19px;font-weight:700;border:0;border-radius:999px;background:linear-gradient(135deg,#ffe58a,#ffb13d);box-shadow:0 8px 24px rgba(255,177,61,.45);color:#1c1420;cursor:pointer">Ура!</button></div>';
+  function close(){t.remove();removeEventListener('keydown',key)}
+  function key(e){if(e.key==='Escape')close()}
+  t.querySelector('button').onclick=close;
+  t.onclick=function(e){if(e.target===t)close()};
+  addEventListener('keydown',key);
+  document.body.appendChild(t);
+  t.querySelector('button').focus();
+  /* анимация: окно выпрыгивает, шарик летает, сыплется конфетти */
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    var card=t.firstChild;
+    t.animate([{opacity:0},{opacity:1}],{duration:400});
+    card.animate([{transform:'scale(.4) translateY(60px)',opacity:0},{transform:'scale(1.06)',opacity:1,offset:.7},{transform:'scale(1)'}],{duration:700,easing:'ease-out'});
+    card.firstChild.animate([{transform:'translateY(0) rotate(-8deg)'},{transform:'translateY(-14px) rotate(8deg)'}],{duration:1400,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+    t.style.overflow='hidden';
+    /* строки появляются по очереди, окно мягко светится */
+    [].slice.call(card.children,1).forEach(function(el,k){
+      el.animate([{opacity:0,transform:'translateY(24px)'},{opacity:1,transform:'none'}],{duration:500,delay:350+k*180,easing:'ease-out',fill:'backwards'});
+    });
+    card.animate([{boxShadow:'0 0 30px rgba(255,211,92,.25),0 20px 60px rgba(0,0,0,.6)'},{boxShadow:'0 0 80px rgba(255,93,143,.55),0 20px 60px rgba(0,0,0,.6)'}],{duration:1600,delay:700,iterations:Infinity,direction:'alternate'});
+    for(var i=0,n=window.LITE?20:50;i<n;i++){
+      var c=document.createElement('i');
+      c.style.cssText='position:absolute;top:-20px;width:9px;height:14px;pointer-events:none;left:'+Math.random()*100+'%;background:'+['#ff5d8f','#ffd35c','#c28cff','#7fd4ff'][i%4];
+      t.appendChild(c);
+      c.animate([{transform:'translate(0,0) rotate(0deg)'},{transform:'translate('+(Math.random()*160-80)+'px,'+(innerHeight+40)+'px) rotate('+(360+Math.random()*540)+'deg)'}],{duration:2500+Math.random()*2500,delay:Math.random()*1500,fill:'backwards',iterations:2}).onfinish=c.remove.bind(c);
+    }
+    /* две хлопушки по нижним углам окна: надуваются, лопаются, летят искры и конфетти */
+    function volley(){
+      if(!t.isConnected)return;
+      var r=card.getBoundingClientRect(),colors=['#ff5d8f','#ffd35c','#c28cff','#7fd4ff','#fff'];
+      [1,-1].forEach(function(side){
+        var x=side>0?r.left+24:r.right-24,y=r.bottom-24,h=document.createElement('span');
+        h.textContent='🎉';
+        h.style.cssText='position:absolute;pointer-events:none;font-size:56px;line-height:1;left:'+(x-28)+'px;top:'+(y-28)+'px';
+        t.appendChild(h);
+        var f=' scaleX('+side+')';
+        h.animate([{transform:'scale(.2)'+f},{transform:'scale(1)'+f,offset:.4},{transform:'scale(.85) rotate(-12deg)'+f,offset:.6},{transform:'scale(1)'+f,offset:.75},{transform:'scale(1.7)'+f,opacity:1,offset:.92},{transform:'scale(2.2)'+f,opacity:0}],{duration:1100,fill:'forwards'}).onfinish=function(){
+          h.remove();
+          for(var i=0,n=window.LITE?24:60;i<n;i++){
+            var b=document.createElement('i'),spark=i%2,
+              ang=-Math.PI/2+side*(Math.random()*1.3-.1),d=120+Math.random()*Math.min(innerHeight*.55,380),
+              dx=Math.cos(ang)*d,dy=Math.sin(ang)*d,col=colors[i%5];
+            b.style.cssText='position:absolute;pointer-events:none;left:'+x+'px;top:'+y+'px;background:'+col+(spark?';width:5px;height:5px;border-radius:50%;box-shadow:0 0 10px 3px '+col:';width:9px;height:14px');
+            t.appendChild(b);
+            b.animate([{transform:'translate(0,0) rotate(0deg)',opacity:1},{transform:'translate('+dx+'px,'+dy+'px) rotate(360deg)',opacity:1,offset:.5},{transform:'translate('+dx*1.15+'px,'+(dy+(spark?60:220))+'px) rotate(720deg)',opacity:0}],{duration:(spark?900:2000)+Math.random()*700,easing:'cubic-bezier(.15,.7,.4,1)',fill:'forwards'}).onfinish=b.remove.bind(b);
+          }
+        };
+      });
+    }
+    setTimeout(volley,800);
+    if(!window.LITE)setTimeout(volley,3200);
+  }
+})();
 })();
 </script>
 <script>
